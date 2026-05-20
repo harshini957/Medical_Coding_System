@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: medical-coding-stage2
+  namespace: default
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      serviceAccountName: medical-coding-ksa
+      restartPolicy: OnFailure
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Exists"
+          effect: "NoSchedule"
+        - key: "cloud.google.com/gke-spot"
+          operator: "Exists"
+          effect: "NoSchedule"
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+        cloud.google.com/gke-spot: "true"
+      containers:
+        - name: trainer
+          image: ARTIFACT_REGISTRY/training:stage2
+          command: ["python", "src/training/stage2_train.py"]
+          resources:
+            requests:
+              memory: "48Gi"
+              cpu: "8"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "80Gi"
+              cpu: "12"
+              nvidia.com/gpu: "1"
+          env:
+            - name: GCP_PROJECT
+              value: "YOUR_PROJECT_ID"
+            - name: GCS_BUCKET
+              value: "gs://medical-coding-YOUR_PROJECT_ID"
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hf-token-secret
+                  key: token
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: "16Gi"

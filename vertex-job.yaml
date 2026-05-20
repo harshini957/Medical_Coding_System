@@ -1,0 +1,24 @@
+workerPoolSpecs:
+  - machineSpec:
+      machineType: n1-standard-8
+      acceleratorType: NVIDIA_TESLA_T4
+      acceleratorCount: 1
+    replicaCount: 1
+    containerSpec:
+      imageUri: us-central1-docker.pkg.dev/llm-finetuning-496014/ml-images/training:stage1
+      command:
+        - python
+        - src/training/stage2_train.py
+      env:
+        - name: GCP_PROJECT
+          value: "llm-finetuning-496014"
+        - name: GCS_BUCKET
+          value: "gs://medical-coding-llm-finetuning-496014"
+        - name: PYTHONUTF8
+          value: "1"
+        - name: HF_HUB_DISABLE_SYMLINKS_WARNING
+          value: "1"
+        - name: VERTEX_EXPERIMENT_STAGE1
+          value: "medical-coding-stage2"
+        - name: HF_TOKEN
+          value: HUGGINGFACE_TOKEN

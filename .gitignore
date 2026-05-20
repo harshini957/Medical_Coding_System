@@ -1,0 +1,36 @@
+# data — never commit
+data/
+*.jsonl
+*.json
+
+# model weights
+*.bin
+*.safetensors
+*.pt
+*.ckpt
+
+# secrets
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# os
+.DS_Store
+Thumbs.db
+
+# keep data folder structure in git
+!data/**/.gitkeep
+
+# gcp credentials
+application_default_credentials.json

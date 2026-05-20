@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: medical-coding-stage1
+  namespace: default
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      serviceAccountName: medical-coding-ksa
+      restartPolicy: OnFailure
+      tolerations:
+        - key: "nvidia.com/gpu"
+          operator: "Exists"
+          effect: "NoSchedule"
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-tesla-t4
+      containers:
+        - name: trainer
+          image: us-central1-docker.pkg.dev/llm-finetuning-496014/ml-images/training:stage1
+          command: ["python", "src/training/stage1_train.py"]
+          resources:
+            requests:
+              memory: "20Gi"
+              cpu: "4"
+              nvidia.com/gpu: "1"
+            limits:
+              memory: "40Gi"
+              cpu: "10"
+              nvidia.com/gpu: "1"
+          env:
+            - name: GCP_PROJECT
+              value: "llm-finetuning-496014"
+            - name: GCS_BUCKET
+              value: "gs://medical-coding-llm-finetuning-496014"
+            - name: PYTHONUTF8
+              value: "1"
+            - name: HF_HUB_DISABLE_SYMLINKS_WARNING
+              value: "1"
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hf-token-secret
+                  key: token
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: "16Gi"

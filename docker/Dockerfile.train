@@ -1,0 +1,52 @@
+FROM nvidia/cuda:12.4.1-cudnn-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUTF8=1
+ENV HF_HUB_DISABLE_SYMLINKS_WARNING=1
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y \
+    python3-pip python3-dev git wget curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ln -sf /usr/bin/python3 /usr/bin/python
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    torch==2.5.0 \
+    --index-url https://download.pytorch.org/whl/cu121
+
+# Step 2: Install all ML packages with pinned versions
+# Pinned versions prevent pip from trying hundreds of candidates
+RUN pip install --no-cache-dir \
+    transformers==5.8.1 \
+    tokenizers==0.22.2 \
+    huggingface-hub==1.14.0 \
+    peft==0.19.1 \
+    trl==1.4.0 \
+    bitsandbytes==0.49.2 \
+    datasets==4.8.5 \
+    accelerate==1.13.0 \
+    safetensors==0.5.3 \
+    sentencepiece==0.2.0 \
+    protobuf==5.29.5 \
+    rich==13.9.4 \
+    gcsfs==2024.6.1
+
+# Step 3: Install GCP packages separately
+RUN pip install --no-cache-dir \
+    google-cloud-aiplatform==1.152.0 \
+    google-cloud-storage==3.10.1
+
+# Step 4: Install utilities
+RUN pip install --no-cache-dir \
+    python-dotenv==1.2.2 \
+    numpy==1.26.4
+
+# Copy training code
+COPY src/ src/
+
+ENV PYTHONPATH=/app
+
+CMD ["python", "src/training/stage1_train.py"]

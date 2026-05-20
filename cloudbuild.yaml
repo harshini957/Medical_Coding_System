@@ -1,0 +1,35 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: build-train
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGISTRY}/training:${SHORT_SHA}'
+      - '-f'
+      - 'docker/Dockerfile.train'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: push-train
+    args: ['push', '${_REGISTRY}/training:${SHORT_SHA}']
+    waitFor: ['build-train']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: build-serve
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGISTRY}/serving:${SHORT_SHA}'
+      - '-f'
+      - 'docker/Dockerfile.serve'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: push-serve
+    args: ['push', '${_REGISTRY}/serving:${SHORT_SHA}']
+    waitFor: ['build-serve']
+
+substitutions:
+  _REGISTRY: us-central1-docker.pkg.dev/${PROJECT_ID}/ml-images
+
+timeout: '3600s'

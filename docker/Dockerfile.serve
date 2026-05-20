@@ -1,0 +1,39 @@
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUTF8=1
+ENV HF_HUB_DISABLE_SYMLINKS_WARNING=1
+ENV PYTHONUNBUFFERED=1
+ENV PORT=8080
+
+RUN apt-get update && apt-get install -y \
+    python3-pip python3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ln -sf /usr/bin/python3 /usr/bin/python
+
+WORKDIR /app
+
+# Install serving dependencies
+RUN pip install --no-cache-dir \
+    torch==2.5.0 \
+    --index-url https://download.pytorch.org/whl/cu121
+
+RUN pip install --no-cache-dir \
+    transformers \
+    peft \
+    accelerate \
+    fastapi \
+    uvicorn[standard] \
+    pydantic \
+    google-cloud-storage \
+    python-dotenv \
+    sentencepiece \
+    protobuf
+
+COPY src/serving/app.py src/serving/app.py
+COPY src/__init__.py src/__init__.py
+
+EXPOSE 8080
+
+CMD ["python", "src/serving/app.py"]

@@ -1,0 +1,17 @@
+workerPoolSpecs:
+  - machineSpec:
+      machineType: n1-highmem-16
+      acceleratorCount: 0
+    replicaCount: 1
+    containerSpec:
+      imageUri: us-central1-docker.pkg.dev/llm-finetuning-496014/ml-images/training:merge
+      command:
+        - python
+        - src/training/merge_runner_stage2.py
+      env:
+        - name: GCS_BUCKET
+          value: "gs://medical-coding-llm-finetuning-496014"
+        - name: HF_TOKEN
+          value: "HUGGINGFACE_TOKEN:"
+        - name: PYTHONUTF8
+          value: "1"
